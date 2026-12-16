@@ -38,6 +38,23 @@ export default function OnboardingPage() {
   const [lat, setLat] = useState<number>(11.0168);
   const [lng, setLng] = useState<number>(76.9558);
   const [saving, setSaving] = useState(false);
+  const [checkingExisting, setCheckingExisting] = useState(true);
+
+  // Redirect returning users who already completed Krave profile setup
+  useEffect(() => {
+    if (!session?.user?.id) return;
+    fetch("/api/onboarding")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.profile?.onboardingCompletedAt) {
+          router.replace("/home");
+          return;
+        }
+        setDisplayName((prev) => prev || session.user.name || "");
+        setAvatarUrl((prev) => prev || session.user.image || "");
+      })
+      .finally(() => setCheckingExisting(false));
+  }, [session?.user?.id, session?.user?.name, session?.user?.image, router]);
 
   // Debounced username uniqueness check
   useEffect(() => {
@@ -205,10 +222,11 @@ export default function OnboardingPage() {
         </div>
 
         <div>
-          <h1 className="text-2xl font-bold text-ink">Set up your food profile</h1>
+          <h1 className="text-2xl font-bold text-ink">Set up your Krave profile</h1>
           <p className="mt-1 text-sm text-muted">
-            Upload a profile photo, pick a unique handle, and choose where to
-            start exploring.
+            {checkingExisting
+              ? "Checking your Krave profile..."
+              : "Upload a profile photo, pick a unique handle, and choose where to start exploring."}
           </p>
         </div>
 

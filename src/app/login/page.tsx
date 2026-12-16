@@ -1,18 +1,27 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { signIn } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { signIn, useSession } from "next-auth/react";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { KraveLogo } from "@/components/brand/KraveLogo";
 import { Button } from "@/components/ui/Button";
 
 export default function LoginPage() {
+  const router = useRouter();
+  const { data: session, status } = useSession();
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (status === "authenticated" && session?.user?.id) {
+      router.replace(session.user.onboardingCompleted ? "/home" : "/onboarding");
+    }
+  }, [status, session, router]);
 
   async function handleGoogle() {
     setLoading(true);
-    await signIn("google", { callbackUrl: "/onboarding" });
+    await signIn("google", { callbackUrl: "/home" });
   }
 
   return (

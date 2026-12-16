@@ -68,6 +68,12 @@ const DRAFT_KEY = "kravemap-create-draft-v1";
 export default function CreatePostPage() {
   const router = useRouter();
   const { data: session, status } = useSession();
+
+  useEffect(() => {
+    if (status === "authenticated" && session?.user && !session.user.username) {
+      router.replace("/onboarding");
+    }
+  }, [status, session, router]);
   const { activeLocation } = useLocationStore();
 
   const [media, setMedia] = useState<UploadedMediaItem[]>([]);
