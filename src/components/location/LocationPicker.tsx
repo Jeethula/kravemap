@@ -9,7 +9,7 @@ import {
   useLocationStore,
   type ExplorationLocation,
 } from "@/lib/location-store";
-import { ALLOWED_RADII_KM, INDIA_PRESET_LOCATIONS } from "@/lib/geo";
+import { ALLOWED_RADII_KM, INDIA_PRESET_LOCATIONS } from "@/lib/geo-constants";
 import { cn } from "@/lib/utils";
 
 export function LocationPicker({ compact = false }: { compact?: boolean }) {

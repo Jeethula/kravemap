@@ -9,7 +9,7 @@ import { KraveLogo } from "@/components/brand/KraveLogo";
 import { Button } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
 import { stripExifAndCompressImage } from "@/lib/client-media";
-import { INDIA_PRESET_LOCATIONS } from "@/lib/geo";
+import { INDIA_PRESET_LOCATIONS } from "@/lib/geo-constants";
 import { useLocationStore } from "@/lib/location-store";
 
 const FOOD_PREFS = [
