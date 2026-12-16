@@ -73,10 +73,13 @@ export async function PATCH(req: NextRequest) {
     },
   });
 
-  if (data.displayName) {
+  if (data.displayName || data.avatarUrl !== undefined) {
     await prisma.user.update({
       where: { id: session.user.id },
-      data: { name: data.displayName.trim() },
+      data: {
+        ...(data.displayName ? { name: data.displayName.trim() } : {}),
+        ...(data.avatarUrl !== undefined ? { image: data.avatarUrl || null } : {}),
+      },
     });
   }
 

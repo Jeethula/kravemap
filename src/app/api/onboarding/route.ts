@@ -15,7 +15,7 @@ const onboardingSchema = z.object({
     ),
   displayName: z.string().min(1, "Display name is required").max(50),
   bio: z.string().max(280).optional().nullable(),
-  avatarUrl: z.string().url().optional().nullable().or(z.literal("")),
+  avatarUrl: z.string().max(500).optional().nullable().or(z.literal("")),
   preferredFoodCategory: z.nativeEnum(FoodCategory).optional().nullable(),
   preferredLocationName: z.string().max(120).optional().nullable(),
   preferredCity: z.string().max(80).optional().nullable(),
@@ -97,7 +97,10 @@ export async function POST(req: NextRequest) {
 
   await prisma.user.update({
     where: { id: session.user.id },
-    data: { name: data.displayName.trim() },
+    data: {
+      name: data.displayName.trim(),
+      ...(data.avatarUrl ? { image: data.avatarUrl } : {}),
+    },
   });
 
   return NextResponse.json({ profile });

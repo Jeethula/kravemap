@@ -11,7 +11,7 @@ import { toast } from "@/components/ui/Toast";
 import { stripExifAndCompressImage } from "@/lib/client-media";
 
 export default function SettingsPage() {
-  const { data: session } = useSession();
+  const { data: session, update } = useSession();
   const [theme, setTheme] = useState<"system" | "light" | "dark">("system");
   const [displayName, setDisplayName] = useState(session?.user?.name || "");
   const [avatarUrl, setAvatarUrl] = useState(session?.user?.image || "");
@@ -111,6 +111,7 @@ export default function SettingsPage() {
       }),
     });
     if (res.ok) {
+      await update({ name: displayName, image: avatarUrl });
       toast("Settings saved!", "success");
     } else {
       toast("Could not save settings", "error");

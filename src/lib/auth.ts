@@ -52,6 +52,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           if (dbUser && !dbUser.deletedAt && !dbUser.suspendedAt) {
             token.role = dbUser.role;
             token.username = dbUser.profile?.username ?? null;
+            token.name = dbUser.profile?.displayName ?? token.name;
+            token.picture = dbUser.profile?.avatarUrl ?? token.picture;
             token.onboardingCompleted = Boolean(dbUser.profile?.onboardingCompletedAt);
           } else {
             token.id = "";
@@ -69,6 +71,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.id = token.id as string;
         session.user.role = (token.role as string) || "USER";
         session.user.username = (token.username as string | null) ?? null;
+        session.user.image = (token.picture as string | null) ?? session.user.image;
         session.user.onboardingCompleted = Boolean(token.onboardingCompleted);
       } else if (session.user) {
         session.user.id = "";
