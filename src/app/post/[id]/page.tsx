@@ -107,7 +107,11 @@ export default async function PostDetailPage({
           Back to feed
         </Link>
 
-        <PostCard post={formatted} isAuthenticated={Boolean(session?.user)} />
+        <PostCard
+          post={formatted}
+          isAuthenticated={Boolean(session?.user)}
+          showFullDetails
+        />
 
         <CommentsSection
           postId={post.id}

@@ -86,9 +86,11 @@ export interface FeedPostItem {
 export function PostCard({
   post,
   isAuthenticated,
+  showFullDetails = false,
 }: {
   post: FeedPostItem;
   isAuthenticated: boolean;
+  showFullDetails?: boolean;
 }) {
   const [kraved, setKraved] = useState(Boolean(post.viewerHasKraved));
   const [kraveCount, setKraveCount] = useState(post.kraveCount);
@@ -200,12 +202,12 @@ export function PostCard({
 
   return (
     <article className="rounded-2xl border border-line bg-card shadow-[var(--shadow-sm)] overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3 px-4 py-3">
+      {/* Compact Header */}
+      <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
           <Link
             href={authorUsername ? `/u/${authorUsername}` : "#"}
-            className="h-9 w-9 rounded-full bg-pin-soft text-grape flex items-center justify-center font-bold text-sm overflow-hidden shrink-0"
+            className="h-8 w-8 rounded-full bg-pin-soft text-grape flex items-center justify-center font-bold text-xs overflow-hidden shrink-0"
           >
             {avatar ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -218,37 +220,22 @@ export function PostCard({
               authorName[0]?.toUpperCase()
             )}
           </Link>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <Link
-                href={authorUsername ? `/u/${authorUsername}` : "#"}
-                className="truncate text-sm font-semibold text-ink hover:underline"
-              >
-                {authorUsername ? `@${authorUsername}` : authorName}
-              </Link>
-              <span className="text-xs text-muted">·</span>
-              <time className="font-mono text-[11px] text-muted">
-                {formatRelativeTime(post.createdAt)}
-              </time>
-              {post.isDemo && (
-                <Badge variant="outline" className="text-[10px] px-1.5 py-0">
-                  Demo
-                </Badge>
-              )}
-            </div>
-            <div className="flex items-center gap-1.5 text-xs text-muted truncate">
-              <Link
-                href={`/spot/${post.foodSpot.slug}`}
-                className="font-medium text-grape hover:underline truncate"
-              >
-                {post.foodSpot.name}
-              </Link>
-              {post.distanceKm != null && (
-                <span className="font-mono text-[11px] shrink-0">
-                  · {formatDistanceKm(post.distanceKm)}
-                </span>
-              )}
-            </div>
+          <div className="flex items-center gap-1.5 min-w-0">
+            <Link
+              href={authorUsername ? `/u/${authorUsername}` : "#"}
+              className="truncate text-sm font-semibold text-ink hover:underline"
+            >
+              {authorUsername ? `@${authorUsername}` : authorName}
+            </Link>
+            <span className="text-xs text-muted">·</span>
+            <time className="font-mono text-[11px] text-muted shrink-0">
+              {formatRelativeTime(post.createdAt)}
+            </time>
+            {post.isDemo && (
+              <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                Demo
+              </Badge>
+            )}
           </div>
         </div>
 
@@ -256,13 +243,13 @@ export function PostCard({
           type="button"
           onClick={() => setReportOpen(true)}
           aria-label="More options and report"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-block hover:text-ink cursor-pointer"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-block hover:text-ink cursor-pointer"
         >
-          <MoreHorizontal className="h-5 w-5" />
+          <MoreHorizontal className="h-4 w-4" />
         </button>
       </div>
 
-      {/* Media Carousel */}
+      {/* Media Carousel with Top-Right Restaurant Badge */}
       {currentMedia && (
         <div className="relative aspect-[4/3] w-full bg-block overflow-hidden">
           {currentMedia.type === "VIDEO" ? (
@@ -275,14 +262,29 @@ export function PostCard({
               className="h-full w-full object-cover"
             />
           ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={currentMedia.url}
-              alt={post.dish.name}
-              loading="lazy"
-              className="h-full w-full object-cover"
-            />
+            <Link href={`/post/${post.id}`} className="block h-full w-full">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={currentMedia.url}
+                alt={post.dish.name}
+                loading="lazy"
+                className="h-full w-full object-cover"
+              />
+            </Link>
           )}
+
+          {/* Restaurant / FoodSpot Badge on Image Top-Right */}
+          <Link
+            href={`/spot/${post.foodSpot.slug}`}
+            className="absolute top-2.5 right-2.5 z-10 inline-flex max-w-[75%] items-center gap-1.5 rounded-full bg-black/65 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm hover:bg-black/80"
+          >
+            <span className="truncate">{post.foodSpot.name}</span>
+            {post.distanceKm != null && (
+              <span className="font-mono text-[10px] text-white/80 shrink-0">
+                · {formatDistanceKm(post.distanceKm)}
+              </span>
+            )}
+          </Link>
 
           {post.media.length > 1 && (
             <>
@@ -389,38 +391,63 @@ export function PostCard({
         </div>
       </div>
 
-      {/* Dish & Thoughts Body */}
-      <div className="px-4 pb-4 space-y-2">
+      {/* Dish & Thoughts Body (clickable to view full post & comments) */}
+      <Link href={`/post/${post.id}`} className="block px-3.5 pb-3.5 space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Link
-            href={`/dish/${post.dish.id}`}
-            className="inline-flex items-center gap-2 group"
-          >
+          <div className="inline-flex items-center gap-2 min-w-0">
             <VegBadge category={post.foodCategory} />
-            <h3 className="text-base font-bold text-ink group-hover:text-grape transition-colors">
+            <h3 className="truncate text-base font-bold text-ink hover:text-grape transition-colors">
               {post.dish.name}
             </h3>
-          </Link>
+          </div>
           {priceText && (
             <span
-              className="rounded-full bg-turmeric/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-ink"
+              className="rounded-full bg-turmeric/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-ink shrink-0"
               title="Community-reported price (may vary)"
             >
-              ~{priceText}
+              {priceText}
             </span>
           )}
         </div>
 
-        {post.specialty && (
-          <p className="text-xs font-medium text-grape">{post.specialty}</p>
+        {/* Inline Vibe Tag + '-' + Specialty / Thoughts */}
+        {(post.tags?.length || post.specialty || post.thoughts) && (
+          <p
+            className={cn(
+              "text-sm text-ink/90 leading-snug",
+              !showFullDetails && "line-clamp-2"
+            )}
+          >
+            {post.tags && post.tags.length > 0 && (
+              <span className="inline-flex flex-wrap items-center gap-1 mr-1.5 align-middle">
+                {post.tags.map(({ tag }) => (
+                  <Badge
+                    key={tag.id}
+                    variant={tag.slug === "hidden-gem" ? "turmeric" : "pin"}
+                    className="py-0 px-2 text-[10px]"
+                  >
+                    {tag.label}
+                  </Badge>
+                ))}
+                {(post.specialty || post.thoughts) && (
+                  <span className="text-muted font-bold">-</span>
+                )}
+              </span>
+            )}
+            {post.specialty && (
+              <span className="font-medium text-grape">
+                {post.specialty}
+                {post.thoughts ? " · " : ""}
+              </span>
+            )}
+            {post.thoughts && <span>{post.thoughts}</span>}
+          </p>
         )}
+      </Link>
 
-        {post.thoughts && (
-          <p className="text-sm text-ink/90 leading-relaxed">{post.thoughts}</p>
-        )}
-
-        {/* Voice note player */}
-        {post.voiceNoteUrl && (
+      {/* Voice note player */}
+      {post.voiceNoteUrl && (
+        <div className="px-3.5 pb-3.5">
           <div className="flex items-center gap-2.5 rounded-xl border border-line bg-paper px-3 py-2">
             <Volume2 className="h-4 w-4 shrink-0 text-pin" />
             <audio
@@ -435,22 +462,8 @@ export function PostCard({
               </span>
             )}
           </div>
-        )}
-
-        {/* Recommendation Tags */}
-        {post.tags && post.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {post.tags.map(({ tag }) => (
-              <Badge
-                key={tag.id}
-                variant={tag.slug === "hidden-gem" ? "turmeric" : "pin"}
-              >
-                {tag.label}
-              </Badge>
-            ))}
-          </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Shareable KraveCard Dialog */}
       <Dialog
