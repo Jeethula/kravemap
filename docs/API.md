@@ -1,0 +1,27 @@
+# KraveMap API Reference
+
+- `POST /api/waitlist` — Join city rollout waitlist.
+- `GET / POST /api/onboarding` — Read or complete user onboarding profile.
+- `GET /api/locations/search?q=` — Search Indian cities/localities.
+- `POST /api/uploads/presign` — Generate R2 presigned PUT URL (or local dev fallback).
+- `POST /api/uploads/complete` — Mark upload completed.
+- `POST /api/uploads/cleanup` — Prune expired/abandoned uploads (Admin/Cron).
+- `GET / POST /api/spots` — Search community + external spots; create `FoodSpot` with duplicate check (`409 POSSIBLE_DUPLICATE` unless `forceCreate: true`).
+- `GET / POST /api/dishes` — List/create canonical `Dish` per `FoodSpot`.
+- `GET / POST /api/posts` — Cursor-paginated Nearby/Following/Trending feed; create post transactionally.
+- `GET / PATCH / DELETE /api/posts/[id]` — Read, edit, or soft-delete post.
+- `POST /api/posts/[id]/krave` — Toggle Krave reaction.
+- `GET / POST /api/posts/[id]/comments` — List or add comments & nested replies.
+- `POST /api/posts/[id]/save` — Toggle SaveDish in KraveList.
+- `GET /api/posts/[id]/card?format=og|portrait|story` — Render downloadable PNG KraveCard with QR code.
+- `POST /api/dishes/[id]/tried` — Toggle TriedDish.
+- `GET / POST /api/stories` — 7-day FoodSpot-grouped stories and view tracking.
+- `GET /api/search?q=&diet=` — Search Dishes, FoodSpots, Posts, People.
+- `GET /api/map/spots` — Canonical FoodSpot GeoJSON markers within radius.
+- `GET / POST /api/trails` & `POST /api/trails/[id]/save` — Food Trails CRUD & save.
+- `GET / PATCH /api/notifications` — List notifications & mark all read.
+- `GET / POST /api/collections` — KraveList collections.
+- `POST /api/reports` — Report posts, comments, spots, dishes, or users.
+- `POST /api/users/[username]/follow` & `block` — Follow/unfollow and block/unblock.
+- `PATCH / DELETE /api/account` — Update settings or delete account.
+- `GET / POST /api/admin/moderation`, `POST /api/admin/merge-spots`, `POST /api/admin/merge-dishes` — RBAC moderation & transactional merging.

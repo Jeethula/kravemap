@@ -1,0 +1,570 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import {
+  Flame,
+  MessageCircle,
+  Bookmark,
+  Share2,
+  Navigation,
+  MoreHorizontal,
+  ChevronLeft,
+  ChevronRight,
+  Flag,
+  Download,
+  Copy,
+  Volume2,
+} from "lucide-react";
+import { VegBadge } from "@/components/brand/VegBadge";
+import { Badge } from "@/components/ui/Badge";
+import { Dialog } from "@/components/ui/Dialog";
+import { Button } from "@/components/ui/Button";
+import { toast } from "@/components/ui/Toast";
+import {
+  cn,
+  formatDistanceKm,
+  formatINR,
+  formatRelativeTime,
+} from "@/lib/utils";
+
+export interface FeedPostItem {
+  id: string;
+  foodCategory: string;
+  dishDescription?: string | null;
+  thoughts?: string | null;
+  specialty?: string | null;
+  priceInr?: number | null;
+  voiceNoteUrl?: string | null;
+  voiceNoteDurationSec?: number | null;
+  voiceNoteLanguage?: string | null;
+  kraveCount: number;
+  commentCount: number;
+  saveCount: number;
+  isHiddenGem?: boolean;
+  isDemo?: boolean;
+  distanceKm?: number;
+  createdAt: string | Date;
+  viewerHasKraved?: boolean;
+  viewerHasSaved?: boolean;
+  author: {
+    id: string;
+    name?: string | null;
+    image?: string | null;
+    profile?: {
+      username: string;
+      displayName: string;
+      avatarUrl?: string | null;
+    } | null;
+  };
+  foodSpot: {
+    id: string;
+    name: string;
+    slug: string;
+    address?: string;
+    locality?: string | null;
+    city: string;
+    latitude: number;
+    longitude: number;
+  };
+  dish: {
+    id: string;
+    name: string;
+    contributorCount?: number;
+  };
+  media: Array<{
+    id: string;
+    type: "IMAGE" | "VIDEO";
+    url: string;
+    thumbnailUrl?: string | null;
+  }>;
+  tags?: Array<{
+    tag: { id: string; slug: string; label: string };
+  }>;
+}
+
+export function PostCard({
+  post,
+  isAuthenticated,
+}: {
+  post: FeedPostItem;
+  isAuthenticated: boolean;
+}) {
+  const [kraved, setKraved] = useState(Boolean(post.viewerHasKraved));
+  const [kraveCount, setKraveCount] = useState(post.kraveCount);
+  const [saved, setSaved] = useState(Boolean(post.viewerHasSaved));
+  const [mediaIdx, setMediaIdx] = useState(0);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReason, setReportReason] = useState("MISLEADING_RECOMMENDATION");
+  const [reportDetails, setReportDetails] = useState("");
+  const [cardFormat, setCardFormat] = useState<"og" | "portrait" | "story">("og");
+
+  const authorUsername = post.author.profile?.username;
+  const authorName =
+    post.author.profile?.displayName || post.author.name || "Explorer";
+  const avatar = post.author.profile?.avatarUrl || post.author.image;
+  const priceText = formatINR(post.priceInr);
+  const currentMedia = post.media[mediaIdx] ?? post.media[0];
+  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${post.foodSpot.latitude},${post.foodSpot.longitude}`;
+
+  async function toggleKrave() {
+    if (!isAuthenticated) {
+      toast("Sign in with Google to Krave dishes.", "info");
+      return;
+    }
+    const prev = kraved;
+    setKraved(!prev);
+    setKraveCount((c) => (prev ? Math.max(0, c - 1) : c + 1));
+
+    try {
+      const res = await fetch(`/api/posts/${post.id}/krave`, {
+        method: "POST",
+      });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setKraved(data.kraved);
+      setKraveCount(data.kraveCount);
+    } catch {
+      setKraved(prev);
+      setKraveCount(post.kraveCount);
+      toast("Could not update Krave. Rolled back.", "error");
+    }
+  }
+
+  async function toggleSave() {
+    if (!isAuthenticated) {
+      toast("Sign in with Google to save dishes to your KraveList.", "info");
+      return;
+    }
+    const prev = saved;
+    setSaved(!prev);
+    try {
+      const res = await fetch(`/api/posts/${post.id}/save`, { method: "POST" });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setSaved(data.saved);
+      toast(data.saved ? "Saved to KraveList" : "Removed from KraveList", "success");
+    } catch {
+      setSaved(prev);
+      toast("Could not update saved dish.", "error");
+    }
+  }
+
+  async function submitReport(e: React.FormEvent) {
+    e.preventDefault();
+    if (!isAuthenticated) {
+      toast("Sign in to submit a report.", "info");
+      return;
+    }
+    const res = await fetch("/api/reports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        targetType: "POST",
+        targetId: post.id,
+        reason: reportReason,
+        details: reportDetails,
+      }),
+    });
+    if (res.ok) {
+      toast("Report submitted to community moderators.", "success");
+      setReportOpen(false);
+      setReportDetails("");
+    } else {
+      toast("Could not submit report.", "error");
+    }
+  }
+
+  const shareUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/post/${post.id}`
+      : `/post/${post.id}`;
+
+  async function handleNativeShare() {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `${post.dish.name} at ${post.foodSpot.name}`,
+          text: post.specialty || `Discovered on KraveMap`,
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // User cancelled or unsupported
+      }
+    }
+    await navigator.clipboard?.writeText(shareUrl);
+    toast("Post link copied!", "success");
+  }
+
+  return (
+    <article className="rounded-2xl border border-line bg-card shadow-[var(--shadow-sm)] overflow-hidden">
+      {/* Header */}
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Link
+            href={authorUsername ? `/u/${authorUsername}` : "#"}
+            className="h-9 w-9 rounded-full bg-pin-soft text-grape flex items-center justify-center font-bold text-sm overflow-hidden shrink-0"
+          >
+            {avatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={avatar}
+                alt={authorName}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              authorName[0]?.toUpperCase()
+            )}
+          </Link>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <Link
+                href={authorUsername ? `/u/${authorUsername}` : "#"}
+                className="truncate text-sm font-semibold text-ink hover:underline"
+              >
+                {authorUsername ? `@${authorUsername}` : authorName}
+              </Link>
+              <span className="text-xs text-muted">·</span>
+              <time className="font-mono text-[11px] text-muted">
+                {formatRelativeTime(post.createdAt)}
+              </time>
+              {post.isDemo && (
+                <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                  Demo
+                </Badge>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 text-xs text-muted truncate">
+              <Link
+                href={`/spot/${post.foodSpot.slug}`}
+                className="font-medium text-grape hover:underline truncate"
+              >
+                {post.foodSpot.name}
+              </Link>
+              {post.distanceKm != null && (
+                <span className="font-mono text-[11px] shrink-0">
+                  · {formatDistanceKm(post.distanceKm)}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setReportOpen(true)}
+          aria-label="More options and report"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-block hover:text-ink cursor-pointer"
+        >
+          <MoreHorizontal className="h-5 w-5" />
+        </button>
+      </div>
+
+      {/* Media Carousel */}
+      {currentMedia && (
+        <div className="relative aspect-[4/3] w-full bg-block overflow-hidden">
+          {currentMedia.type === "VIDEO" ? (
+            <video
+              src={currentMedia.url}
+              poster={currentMedia.thumbnailUrl || undefined}
+              controls
+              playsInline
+              preload="metadata"
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={currentMedia.url}
+              alt={post.dish.name}
+              loading="lazy"
+              className="h-full w-full object-cover"
+            />
+          )}
+
+          {post.media.length > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label="Previous media"
+                onClick={() =>
+                  setMediaIdx((i) => (i - 1 + post.media.length) % post.media.length)
+                }
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75 cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next media"
+                onClick={() => setMediaIdx((i) => (i + 1) % post.media.length)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75 cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+              <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex gap-1.5 rounded-full bg-black/45 px-2.5 py-1">
+                {post.media.map((m, i) => (
+                  <span
+                    key={m.id}
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full",
+                      i === mediaIdx ? "bg-white" : "bg-white/40"
+                    )}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Action Bar */}
+      <div className="flex items-center justify-between px-4 pt-3 pb-2">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={toggleKrave}
+            aria-pressed={kraved}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors cursor-pointer",
+              kraved
+                ? "bg-pin-soft text-grape"
+                : "text-ink hover:bg-block"
+            )}
+          >
+            <Flame
+              className={cn(
+                "h-5 w-5",
+                kraved ? "fill-turmeric text-turmeric" : ""
+              )}
+            />
+            <span>{kraveCount}</span>
+          </button>
+
+          <Link
+            href={`/post/${post.id}#comments`}
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-ink hover:bg-block"
+          >
+            <MessageCircle className="h-5 w-5" />
+            <span>{post.commentCount}</span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setShareOpen(true)}
+            aria-label="Share KraveCard"
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-ink hover:bg-block cursor-pointer"
+          >
+            <Share2 className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <a
+            href={directionsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 font-mono text-xs text-muted hover:bg-block hover:text-ink"
+            title="Get directions in Google Maps"
+          >
+            <Navigation className="h-3.5 w-3.5 text-pin" />
+            <span className="hidden sm:inline">Directions</span>
+          </a>
+          <button
+            type="button"
+            onClick={toggleSave}
+            aria-pressed={saved}
+            aria-label={saved ? "Unsave dish" : "Save dish"}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-block cursor-pointer"
+          >
+            <Bookmark
+              className={cn(
+                "h-5 w-5",
+                saved ? "fill-grape text-grape" : "text-ink"
+              )}
+            />
+          </button>
+        </div>
+      </div>
+
+      {/* Dish & Thoughts Body */}
+      <div className="px-4 pb-4 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link
+            href={`/dish/${post.dish.id}`}
+            className="inline-flex items-center gap-2 group"
+          >
+            <VegBadge category={post.foodCategory} />
+            <h3 className="text-base font-bold text-ink group-hover:text-grape transition-colors">
+              {post.dish.name}
+            </h3>
+          </Link>
+          {priceText && (
+            <span
+              className="rounded-full bg-turmeric/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-ink"
+              title="Community-reported price (may vary)"
+            >
+              ~{priceText}
+            </span>
+          )}
+        </div>
+
+        {post.specialty && (
+          <p className="text-xs font-medium text-grape">{post.specialty}</p>
+        )}
+
+        {post.thoughts && (
+          <p className="text-sm text-ink/90 leading-relaxed">{post.thoughts}</p>
+        )}
+
+        {/* Voice note player */}
+        {post.voiceNoteUrl && (
+          <div className="flex items-center gap-2.5 rounded-xl border border-line bg-paper px-3 py-2">
+            <Volume2 className="h-4 w-4 shrink-0 text-pin" />
+            <audio
+              controls
+              preload="none"
+              src={post.voiceNoteUrl}
+              className="h-8 w-full"
+            />
+            {post.voiceNoteLanguage && (
+              <span className="font-mono text-[10px] uppercase text-muted shrink-0">
+                {post.voiceNoteLanguage}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Recommendation Tags */}
+        {post.tags && post.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {post.tags.map(({ tag }) => (
+              <Badge
+                key={tag.id}
+                variant={tag.slug === "hidden-gem" ? "turmeric" : "pin"}
+              >
+                {tag.label}
+              </Badge>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Shareable KraveCard Dialog */}
+      <Dialog
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        title="Share KraveCard"
+        description="Download a branded card or share this dish link."
+      >
+        <div className="space-y-4">
+          <div className="flex gap-2">
+            {(["og", "portrait", "story"] as const).map((fmt) => (
+              <button
+                key={fmt}
+                type="button"
+                onClick={() => setCardFormat(fmt)}
+                className={cn(
+                  "rounded-full px-3 py-1 font-mono text-xs cursor-pointer",
+                  cardFormat === fmt
+                    ? "bg-grape text-paper"
+                    : "border border-line bg-paper text-ink"
+                )}
+              >
+                {fmt === "og"
+                  ? "Landscape (1200×630)"
+                  : fmt === "portrait"
+                    ? "Portrait (4:5)"
+                    : "Story (9:16)"}
+              </button>
+            ))}
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-line bg-paper">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`/api/posts/${post.id}/card?format=${cardFormat}`}
+              alt="KraveCard preview"
+              className="w-full h-auto max-h-72 object-contain mx-auto"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <a
+              href={`/api/posts/${post.id}/card?format=${cardFormat}`}
+              download={`kravecard-${post.id}-${cardFormat}.png`}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-grape px-4 py-2.5 text-sm font-semibold text-paper hover:brightness-110"
+            >
+              <Download className="h-4 w-4" />
+              Download PNG
+            </a>
+            <Button variant="secondary" onClick={handleNativeShare}>
+              <Copy className="h-4 w-4" />
+              Share / Copy Link
+            </Button>
+          </div>
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(
+              `Check out ${post.dish.name} at ${post.foodSpot.name} on KraveMap: ${shareUrl}`
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex w-full items-center justify-center rounded-xl border border-line py-2 text-xs font-semibold text-ink hover:bg-block"
+          >
+            Share on WhatsApp
+          </a>
+        </div>
+      </Dialog>
+
+      {/* Report Dialog */}
+      <Dialog
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        title="Report Content"
+        description="Help keep KraveMap community recommendations accurate and safe."
+      >
+        <form onSubmit={submitReport} className="space-y-4">
+          <div>
+            <label className="block text-xs font-mono uppercase text-muted mb-1">
+              Reason
+            </label>
+            <select
+              value={reportReason}
+              onChange={(e) => setReportReason(e.target.value)}
+              className="w-full rounded-xl border border-line bg-paper px-3 py-2.5 text-sm"
+            >
+              <option value="MISLEADING_RECOMMENDATION">Misleading recommendation</option>
+              <option value="INCORRECT_SPOT_INFO">Incorrect food spot info</option>
+              <option value="DUPLICATE_SPOT">Duplicate food spot</option>
+              <option value="SPAM">Spam or promotional</option>
+              <option value="INAPPROPRIATE_MEDIA">Inappropriate media</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-mono uppercase text-muted mb-1">
+              Details (optional)
+            </label>
+            <textarea
+              rows={3}
+              value={reportDetails}
+              onChange={(e) => setReportDetails(e.target.value)}
+              placeholder="Tell moderators what needs attention..."
+              className="w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setReportOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="danger">
+              <Flag className="h-4 w-4" />
+              Submit Report
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+    </article>
+  );
+}

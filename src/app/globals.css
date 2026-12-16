@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+:root {
+  /* KraveMap Brand Design Tokens: Brand Violet accents + Clean Neutral Backgrounds */
+  --paper: #EDF0EA;
+  --road: #FFFFFF;
+  --block: #E1E5DC;
+  --ink: #18181B;
+  --muted: #686870;
+  --grape: #4A1A5E;      /* Brand violet primary accent */
+  --pin: #5E2280;        /* Brand violet pins & routes */
+  --pin-soft: #E7DAEE;   /* Soft violet tint */
+  --turmeric: #E3A01A;   /* Turmeric gold highlight */
+  --card: #FFFFFF;
+  --line: #D3D8CE;
+  --ghost: #B9BEB5;
+  --danger: #B3261E;
+  --veg: #15803D;
+  --nonveg: #B91C1C;
+  --egg: #D97706;
+  --vegan: #047857;
+  --shadow: 0 10px 28px rgba(24, 24, 27, 0.12);
+  --shadow-sm: 0 2px 10px rgba(24, 24, 27, 0.06);
+  color-scheme: light dark;
+  accent-color: var(--pin);
+  scrollbar-color: var(--muted) var(--block);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0F0F12;    /* Clean neutral obsidian background (no violet cast) */
+    --road: #1D1D22;
+    --block: #202026;
+    --ink: #F4F4F6;
+    --muted: #9CA3AF;
+    --grape: #D2A8EE;    /* Brand violet accent for dark mode */
+    --pin: #B47CDD;
+    --pin-soft: #2B2035;
+    --turmeric: #F1B43E;
+    --card: #18181D;     /* Clean neutral dark card */
+    --line: #2A2A32;
+    --ghost: #52525B;
+    --danger: #FF8A80;
+    --veg: #22C55E;
+    --nonveg: #EF4444;
+    --egg: #F59E0B;
+    --vegan: #10B981;
+    --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.3);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --paper: #0F0F12;
+  --road: #1D1D22;
+  --block: #202026;
+  --ink: #F4F4F6;
+  --muted: #9CA3AF;
+  --grape: #D2A8EE;
+  --pin: #B47CDD;
+  --pin-soft: #2B2035;
+  --turmeric: #F1B43E;
+  --card: #18181D;
+  --line: #2A2A32;
+  --ghost: #52525B;
+  --danger: #FF8A80;
+  --veg: #22C55E;
+  --nonveg: #EF4444;
+  --egg: #F59E0B;
+  --vegan: #10B981;
+  --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.3);
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-road: var(--road);
+  --color-block: var(--block);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-grape: var(--grape);
+  --color-pin: var(--pin);
+  --color-pin-soft: var(--pin-soft);
+  --color-turmeric: var(--turmeric);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-ghost: var(--ghost);
+  --color-danger: var(--danger);
+  --font-display: var(--font-bangers), "Impact", "Arial Narrow Bold", sans-serif;
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-dm-mono), ui-monospace, "SFMono-Regular", monospace;
+}
+
+* {
+  box-sizing: border-box;
+  border-color: var(--line);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgba(15, 15, 18, 0.62);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.km-map-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--line) 42%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--line) 42%, transparent) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.km-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+  line-height: 0.95;
+}
+
+.km-logo-skew {
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+  transform: skew(-6deg);
+  display: inline-block;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
