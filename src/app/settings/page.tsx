@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { signOut, useSession } from "next-auth/react";
 import Link from "next/link";
 import { Sun, Moon, Monitor, LogOut, Trash2, Camera } from "lucide-react";
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { toast } from "@/components/ui/Toast";
 import { stripExifAndCompressImage } from "@/lib/client-media";
+import { safeFetchJson, safeStorage } from "@/lib/safe-fetch";
 
 export default function SettingsPage() {
   const { data: session, update } = useSession();
@@ -23,34 +25,43 @@ export default function SettingsPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem("kravemap-theme");
+    const saved = safeStorage.get("kravemap-theme");
     if (saved === "light" || saved === "dark") setTheme(saved);
   }, []);
 
+  const profileQuery = useQuery<{
+    profile?: {
+      displayName?: string | null;
+      avatarUrl?: string | null;
+      bio?: string | null;
+      notifyFollowers?: boolean;
+      notifyKraves?: boolean;
+      notifyComments?: boolean;
+    };
+  }>({
+    queryKey: ["my-profile", session?.user?.id],
+    enabled: Boolean(session?.user),
+    queryFn: () => safeFetchJson("/api/onboarding"),
+  });
+
   useEffect(() => {
-    if (!session?.user) return;
-    fetch("/api/onboarding")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.profile) {
-          setDisplayName(d.profile.displayName || "");
-          setAvatarUrl(d.profile.avatarUrl || "");
-          setBio(d.profile.bio || "");
-          setNotifyFollowers(d.profile.notifyFollowers);
-          setNotifyKraves(d.profile.notifyKraves);
-          setNotifyComments(d.profile.notifyComments);
-        }
-      })
-      .catch(() => {});
-  }, [session?.user]);
+    const p = profileQuery.data?.profile;
+    if (!p) return;
+    setDisplayName(p.displayName || "");
+    setAvatarUrl(p.avatarUrl || "");
+    setBio(p.bio || "");
+    if (typeof p.notifyFollowers === "boolean") setNotifyFollowers(p.notifyFollowers);
+    if (typeof p.notifyKraves === "boolean") setNotifyKraves(p.notifyKraves);
+    if (typeof p.notifyComments === "boolean") setNotifyComments(p.notifyComments);
+  }, [profileQuery.data]);
 
   function applyTheme(next: "system" | "light" | "dark") {
     setTheme(next);
     if (next === "system") {
-      localStorage.removeItem("kravemap-theme");
+      safeStorage.remove("kravemap-theme");
       document.documentElement.removeAttribute("data-theme");
     } else {
-      localStorage.setItem("kravemap-theme", next);
+      safeStorage.set("kravemap-theme", next);
       document.documentElement.setAttribute("data-theme", next);
     }
   }

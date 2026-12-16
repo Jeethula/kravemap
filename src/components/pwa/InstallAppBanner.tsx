@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Download, Share, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { safeStorage } from "@/lib/safe-fetch";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -26,7 +27,7 @@ export function InstallAppBanner() {
     setIsStandalone(standalone);
     if (standalone) return;
 
-    const wasDismissed = localStorage.getItem(DISMISS_KEY) === "1";
+    const wasDismissed = safeStorage.get(DISMISS_KEY) === "1";
     setDismissed(wasDismissed);
 
     const ua = navigator.userAgent;
@@ -52,7 +53,7 @@ export function InstallAppBanner() {
 
   function handleDismiss() {
     setDismissed(true);
-    localStorage.setItem(DISMISS_KEY, "1");
+    safeStorage.set(DISMISS_KEY, "1");
   }
 
   async function handleInstall() {

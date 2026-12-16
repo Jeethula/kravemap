@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Home,
   Compass,
@@ -12,9 +12,13 @@ import {
   Bookmark,
   Shield,
   Settings,
+  ArrowLeft,
 } from "lucide-react";
 import { KraveLogo } from "@/components/brand/KraveLogo";
+import { ClientErrorBoundary } from "@/components/ui/ClientErrorBoundary";
 import { cn } from "@/lib/utils";
+
+const PRIMARY_ROUTES = new Set(["/home", "/explore", "/map", "/profile"]);
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -37,7 +41,17 @@ export function AppShell({
   locationSlot,
 }: AppShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const profileHref = currentUser ? "/profile" : "/login";
+  const showTopBack = Boolean(pathname && !PRIMARY_ROUTES.has(pathname));
+
+  function handleBack() {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+    } else {
+      router.push("/home");
+    }
+  }
 
   const desktopNav = [
     { href: "/home", label: "Home", icon: Home },
@@ -60,9 +74,22 @@ export function AppShell({
     <div className="min-h-dvh bg-paper text-ink">
       {/* Mobile Top Header */}
       <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-line bg-card/95 px-3 py-2.5 backdrop-blur md:hidden">
-        <Link href="/home" className="shrink-0" aria-label="KraveMap Home">
-          <KraveLogo size="sm" />
-        </Link>
+        <div className="flex items-center gap-2 shrink-0">
+          {showTopBack && (
+            <button
+              type="button"
+              onClick={handleBack}
+              aria-label="Go back"
+              className="inline-flex h-8 items-center gap-1 rounded-xl border border-line bg-paper px-2.5 text-xs font-semibold text-ink hover:bg-block active:scale-95 transition-transform cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back</span>
+            </button>
+          )}
+          <Link href="/home" className="shrink-0" aria-label="KraveMap Home">
+            <KraveLogo size="sm" />
+          </Link>
+        </div>
         <div className="flex-1 min-w-0 flex justify-end">{locationSlot}</div>
       </header>
 
@@ -156,7 +183,22 @@ export function AppShell({
         </aside>
 
         {/* Central Content */}
-        <main className="flex-1 min-w-0 pb-28 md:pb-10">{children}</main>
+        <main className="flex-1 min-w-0 pb-28 md:pb-10">
+          {showTopBack && (
+            <div className="hidden md:flex sticky top-0 z-20 items-center justify-between border-b border-line bg-paper/90 px-6 py-2.5 backdrop-blur">
+              <button
+                type="button"
+                onClick={handleBack}
+                aria-label="Go back"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-1.5 text-xs font-mono font-medium text-ink hover:bg-block transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Back</span>
+              </button>
+            </div>
+          )}
+          <ClientErrorBoundary key={pathname}>{children}</ClientErrorBoundary>
+        </main>
 
         {/* Desktop Contextual Discovery Sidebar */}
         {rightSidebar && (

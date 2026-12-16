@@ -2,7 +2,8 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { safeFetchJson } from "@/lib/safe-fetch";
 import { Sparkles, Route, SlidersHorizontal, Flame } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { LocationPicker } from "@/components/location/LocationPicker";
@@ -52,10 +53,9 @@ export function HomeFeedClient({
         radiusKm: String(radiusKm),
         diet,
       });
-      const res = await fetch(`/api/stories?${params.toString()}`);
-      if (!res.ok) throw new Error("Failed to load stories");
-      return res.json();
+      return safeFetchJson<{ stories: StoryGroup[] }>(`/api/stories?${params.toString()}`);
     },
+    placeholderData: keepPreviousData,
   });
 
   const feedQuery = useInfiniteQuery<{
@@ -84,11 +84,12 @@ export function HomeFeedClient({
         ...(maxPrice ? { maxPrice } : {}),
         ...(pageParam ? { cursor: String(pageParam) } : {}),
       });
-      const res = await fetch(`/api/posts?${params.toString()}`);
-      if (!res.ok) throw new Error("Failed to load feed");
-      return res.json();
+      return safeFetchJson<{ items: FeedPostItem[]; nextCursor: string | null }>(
+        `/api/posts?${params.toString()}`
+      );
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor,
+    placeholderData: keepPreviousData,
   });
 
   useEffect(() => {

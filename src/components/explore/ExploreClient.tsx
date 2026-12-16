@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { safeFetchJson, safeStorage } from "@/lib/safe-fetch";
 import { Search, X, Sparkles, Flame, MapPin, Route, User } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { LocationPicker } from "@/components/location/LocationPicker";
@@ -35,8 +36,11 @@ export function ExploreClient({
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(RECENT_KEY);
-      if (raw) setRecentSearches(JSON.parse(raw));
+      const raw = safeStorage.get(RECENT_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setRecentSearches(parsed);
+      }
     } catch {
       // ignore
     }
@@ -49,7 +53,7 @@ export function ExploreClient({
       if (trimmed.length >= 2) {
         setRecentSearches((prev) => {
           const next = [trimmed, ...prev.filter((x) => x !== trimmed)].slice(0, 6);
-          localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+          safeStorage.set(RECENT_KEY, JSON.stringify(next));
           return next;
         });
       }
@@ -64,10 +68,10 @@ export function ExploreClient({
         ...(debounced ? { q: debounced } : {}),
         diet,
       });
-      const res = await fetch(`/api/search?${params.toString()}`);
-      if (!res.ok) throw new Error("Search failed");
-      return res.json();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return safeFetchJson<any>(`/api/search?${params.toString()}`);
     },
+    placeholderData: keepPreviousData,
   });
 
   const data = searchQuery.data;

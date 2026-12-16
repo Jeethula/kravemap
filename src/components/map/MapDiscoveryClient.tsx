@@ -4,7 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { safeFetchJson } from "@/lib/safe-fetch";
 import { List, Map as MapIcon, Navigation, RefreshCw, Users } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { LocationPicker } from "@/components/location/LocationPicker";
@@ -67,10 +68,11 @@ export function MapDiscoveryClient({
         radiusKm: String(radiusKm),
         diet,
       });
-      const res = await fetch(`/api/map/spots?${params.toString()}`);
-      if (!res.ok) throw new Error("Failed to load spots");
-      return res.json();
+      return safeFetchJson<{ spots: MapSpotItem[] }>(
+        `/api/map/spots?${params.toString()}`
+      );
     },
+    placeholderData: keepPreviousData,
   });
 
   const spots = React.useMemo(
@@ -83,11 +85,21 @@ export function MapDiscoveryClient({
     if (viewMode !== "map" || !mapContainerRef.current) return;
     if (mapRef.current) return;
 
-    const map = new maplibregl.Map({
-      container: mapContainerRef.current,
-      style: mapStyleUrl,
-      center: [activeLocation.lng, activeLocation.lat],
-      zoom: 12.2,
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container: mapContainerRef.current,
+        style: mapStyleUrl,
+        center: [activeLocation.lng, activeLocation.lat],
+        zoom: 12.2,
+      });
+    } catch {
+      setViewMode("list");
+      return;
+    }
+
+    map.on("error", () => {
+      // Keep UI usable even if map tiles fail to load
     });
 
     map.addControl(new maplibregl.NavigationControl(), "top-right");

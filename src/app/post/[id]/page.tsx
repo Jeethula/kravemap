@@ -1,8 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { serverEnv } from "@/lib/env";
@@ -99,14 +97,6 @@ export default async function PostDetailPage({
   return (
     <AppShell currentUser={session?.user ?? null}>
       <div className="mx-auto max-w-2xl px-4 py-5 space-y-5">
-        <Link
-          href="/home"
-          className="inline-flex items-center gap-1.5 font-mono text-xs text-muted hover:text-ink"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to feed
-        </Link>
-
         <PostCard
           post={formatted}
           isAuthenticated={Boolean(session?.user)}
