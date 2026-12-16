@@ -30,11 +30,16 @@ const envSchema = z.object({
   PLACE_SEARCH_PROVIDER: z.enum(["photon", "none"]).default("photon"),
   PHOTON_BASE_URL: z.string().default("https://photon.komoot.io"),
   VOICE_AI_PROVIDER: z.enum(["none", "whisper_api"]).default("none"),
+  NEXT_APP_URL: z.string().optional(),
   NEXT_PUBLIC_APP_URL: z.string().default("http://localhost:3000"),
   NEXT_PUBLIC_APP_DOMAIN: z.string().default("kravemap.com"),
 });
 
-export const serverEnv = envSchema.parse(process.env);
+const parsedEnv = envSchema.parse(process.env);
+export const serverEnv = {
+  ...parsedEnv,
+  NEXT_PUBLIC_APP_URL: parsedEnv.NEXT_APP_URL || parsedEnv.NEXT_PUBLIC_APP_URL,
+};
 
 export const isR2Configured = Boolean(
   serverEnv.R2_ACCOUNT_ID &&
