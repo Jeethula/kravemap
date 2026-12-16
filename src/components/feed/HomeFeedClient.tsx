@@ -104,7 +104,7 @@ export function HomeFeedClient({
           feedQuery.fetchNextPage();
         }
       },
-      { rootMargin: "300px" }
+      { rootMargin: "450px" }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -289,12 +289,10 @@ export function HomeFeedClient({
                 isAuthenticated={Boolean(currentUser)}
               />
             ))}
-            <div ref={loadMoreRef} className="py-4 text-center">
-              {feedQuery.isFetchingNextPage && (
-                <p className="font-mono text-xs text-muted">Loading more dishes…</p>
-              )}
+            <div ref={loadMoreRef} className="py-4">
+              {feedQuery.isFetchingNextPage && <FeedCardSkeleton />}
               {!feedQuery.hasNextPage && posts.length > 0 && (
-                <p className="font-mono text-xs text-muted">
+                <p className="text-center font-mono text-xs text-muted">
                   You&apos;ve reached the end of this radius.
                 </p>
               )}

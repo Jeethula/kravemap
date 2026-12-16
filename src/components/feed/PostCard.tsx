@@ -101,6 +101,9 @@ export function PostCard({
   const [reportReason, setReportReason] = useState("MISLEADING_RECOMMENDATION");
   const [reportDetails, setReportDetails] = useState("");
   const [cardFormat, setCardFormat] = useState<"og" | "portrait" | "story">("og");
+  const [cardLoading, setCardLoading] = useState(true);
+  const [downloadingCard, setDownloadingCard] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
 
   const authorUsername = post.author.profile?.username;
   const authorName =
@@ -262,13 +265,21 @@ export function PostCard({
               className="h-full w-full object-cover"
             />
           ) : (
-            <Link href={`/post/${post.id}`} className="block h-full w-full">
+            <Link href={`/post/${post.id}`} className="relative block h-full w-full">
+              {!imgLoaded && (
+                <div className="absolute inset-0 animate-pulse bg-block" />
+              )}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={currentMedia.url}
                 alt={post.dish.name}
                 loading="lazy"
-                className="h-full w-full object-cover"
+                onLoad={() => setImgLoaded(true)}
+                onError={() => setImgLoaded(true)}
+                className={cn(
+                  "h-full w-full object-cover transition-opacity duration-300",
+                  imgLoaded ? "opacity-100" : "opacity-0"
+                )}
               />
             </Link>
           )}
@@ -355,7 +366,10 @@ export function PostCard({
 
           <button
             type="button"
-            onClick={() => setShareOpen(true)}
+            onClick={() => {
+              setCardLoading(true);
+              setShareOpen(true);
+            }}
             aria-label="Share KraveCard"
             className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-ink hover:bg-block cursor-pointer"
           >
@@ -473,12 +487,17 @@ export function PostCard({
         description="Download a branded card or share this dish link."
       >
         <div className="space-y-4">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {(["og", "portrait", "story"] as const).map((fmt) => (
               <button
                 key={fmt}
                 type="button"
-                onClick={() => setCardFormat(fmt)}
+                onClick={() => {
+                  if (fmt !== cardFormat) {
+                    setCardLoading(true);
+                    setCardFormat(fmt);
+                  }
+                }}
                 className={cn(
                   "rounded-full px-3 py-1 font-mono text-xs cursor-pointer",
                   cardFormat === fmt
@@ -495,36 +514,71 @@ export function PostCard({
             ))}
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-line bg-paper">
+          <div className="relative min-h-[180px] overflow-hidden rounded-xl border border-line bg-paper flex items-center justify-center">
+            {cardLoading && (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-paper/90">
+                <div className="h-6 w-6 animate-spin rounded-full border-2 border-grape border-t-transparent" />
+                <span className="font-mono text-xs text-muted">
+                  Generating KraveCard…
+                </span>
+              </div>
+            )}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
+              key={cardFormat}
               src={`/api/posts/${post.id}/card?format=${cardFormat}`}
               alt="KraveCard preview"
-              className="w-full h-auto max-h-72 object-contain mx-auto"
+              onLoad={() => setCardLoading(false)}
+              onError={() => setCardLoading(false)}
+              className={cn(
+                "w-full h-auto max-h-72 object-contain mx-auto transition-opacity",
+                cardLoading ? "opacity-0" : "opacity-100"
+              )}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <a
-              href={`/api/posts/${post.id}/card?format=${cardFormat}`}
-              download={`kravecard-${post.id}-${cardFormat}.png`}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-grape px-4 py-2.5 text-sm font-semibold text-paper hover:brightness-110"
+            <Button
+              disabled={downloadingCard || cardLoading}
+              onClick={async () => {
+                setDownloadingCard(true);
+                try {
+                  const res = await fetch(
+                    `/api/posts/${post.id}/card?format=${cardFormat}`
+                  );
+                  if (!res.ok) throw new Error();
+                  const blob = await res.blob();
+                  const blobUrl = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = blobUrl;
+                  a.download = `kravecard-${post.id}-${cardFormat}.png`;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  URL.revokeObjectURL(blobUrl);
+                  toast("KraveCard downloaded!", "success");
+                } catch {
+                  toast("Could not download KraveCard PNG", "error");
+                } finally {
+                  setDownloadingCard(false);
+                }
+              }}
             >
               <Download className="h-4 w-4" />
-              Download PNG
-            </a>
+              {downloadingCard ? "Downloading…" : "Download PNG"}
+            </Button>
             <Button variant="secondary" onClick={handleNativeShare}>
               <Copy className="h-4 w-4" />
               Share / Copy Link
             </Button>
           </div>
           <a
-            href={`https://wa.me/?text=${encodeURIComponent(
+            href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
               `Check out ${post.dish.name} at ${post.foodSpot.name} on KraveMap: ${shareUrl}`
             )}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex w-full items-center justify-center rounded-xl border border-line py-2 text-xs font-semibold text-ink hover:bg-block"
+            className="flex w-full items-center justify-center rounded-xl border border-line py-2.5 text-xs font-semibold text-ink hover:bg-block"
           >
             Share on WhatsApp
           </a>
