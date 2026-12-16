@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Mic, Share2, MapPin } from "lucide-react";
+import { ArrowRight, Mic, Share2, MapPin, Play, Pause, Search } from "lucide-react";
 import { KraveLogo } from "@/components/brand/KraveLogo";
 import { WaitlistForm } from "@/components/landing/WaitlistForm";
 import { cn } from "@/lib/utils";
@@ -24,35 +24,65 @@ const GREY_PINS = [
 ];
 
 const TRAIL_STOPS = [
-  { num: 1, time: "6:30 AM", dish: "Filter coffee", spot: "Tank Corner Stall" },
-  { num: 2, time: "8:00 AM", dish: "Sambar vada", spot: "Mada Street Mess" },
-  { num: 3, time: "12:30 PM", dish: "Ghee roast dosa", spot: "Heritage Tiffin" },
-  { num: 4, time: "7:30 PM", dish: "Special jigarthanda", spot: "East Masi Cart" },
+  { num: 1, time: "6:30 AM", dish: "Filter coffee", spot: "Tank Corner Stall", x: 18, y: 72 },
+  { num: 2, time: "8:00 AM", dish: "Sambar vada", spot: "Mada Street Mess", x: 40, y: 46 },
+  { num: 3, time: "12:30 PM", dish: "Masala dosa", spot: "Heritage Tiffin", x: 66, y: 58 },
+  { num: 4, time: "7:30 PM", dish: "Jigarthanda", spot: "East Masi Cart", x: 84, y: 28 },
 ];
 
-const VOICE_NOTES = [
+const VOICE_SAMPLES = [
   {
-    lang: "தமிழ் · Tamil",
+    lang: "தமிழ்",
+    quote: "பன் பரோட்டா வெளிய மொறுமொறுன்னு, உள்ள பஞ்சு மாதிரி இருக்கு!",
     user: "@madurai_foodie",
-    quote: "“Bun parotta outer crispness & salna — I insist!”",
-    duration: "0:14",
-  },
-  {
-    lang: "മലയാളം · Malayalam",
-    user: "@kochi_cravings",
-    quote: "“Best morning puttu & kadala near the jetty.”",
-    duration: "0:19",
   },
   {
     lang: "English",
+    quote: "Crispy edge ghee roast and 4 chutneys — I insist you try this.",
     user: "@kovai_explorer",
-    quote: "“Unlisted night cart by Race Course — don't skip!”",
-    duration: "0:12",
   },
+  {
+    lang: "हिन्दी",
+    quote: "शाम 7 बजे के बाद यह ठेला खुलता है, ज़रूर ट्राई करें!",
+    user: "@chennai_bites",
+  },
+  {
+    lang: "Français",
+    quote: "Trop bon, à goûter !",
+    user: "@pondicherry_table",
+  },
+  {
+    lang: "ລາວ",
+    quote: "ແຊບຫຼາຍ ຕ້ອງມາລອງ!",
+    user: "@street_explorer",
+  },
+];
+
+const SEARCH_SAMPLES = ["Bun parotta", "Kari dosa", "Filter coffee", "Jigarthanda"];
+
+const VIBE_TAGS = [
+  { id: "gem", label: "Hidden gem", desc: "The cart or mess no app lists." },
+  { id: "yum", label: "Yummy", desc: "Comfort classics worth crossing town for." },
+  { id: "insist", label: "I insist", desc: "Non-negotiable must-order at this spot." },
+  { id: "hyped", label: "Hyped", desc: "Trending dish everyone is talking about." },
 ];
 
 export function KravemapFullLanding() {
   const [pinMode, setPinMode] = useState<"restaurants" | "dishes">("dishes");
+  const [activeStop, setActiveStop] = useState(0);
+  const [voiceIdx, setVoiceIdx] = useState(0);
+  const [voicePlaying, setVoicePlaying] = useState(true);
+  const [searchIdx, setSearchIdx] = useState(0);
+  const [activeTag, setActiveTag] = useState("insist");
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      setSearchIdx((i) => (i + 1) % SEARCH_SAMPLES.length);
+    }, 2600);
+    return () => clearInterval(t);
+  }, []);
+
+  const currentVoice = VOICE_SAMPLES[voiceIdx] ?? VOICE_SAMPLES[0]!;
 
   return (
     <div className="min-h-dvh bg-paper text-ink">
@@ -94,7 +124,7 @@ export function KravemapFullLanding() {
                 </span>
               </h1>
 
-              {/* Davara Filter Coffee Brewing Meter */}
+              {/* Animated Davara Filter Coffee Brewing Meter */}
               <div
                 className="flex items-end gap-5 py-1"
                 aria-label="Beta progress: 70 percent brewed"
@@ -132,6 +162,7 @@ export function KravemapFullLanding() {
                     />
                   </g>
                   <path
+                    className="km-pour"
                     d="M40 28 C 46 52, 54 70, 58 100"
                     stroke="#8A5A2B"
                     strokeWidth="5"
@@ -139,6 +170,11 @@ export function KravemapFullLanding() {
                     strokeLinecap="round"
                     strokeDasharray="6 6"
                   />
+                  <g className="km-steam" transform="translate(70 70)">
+                    <path d="M0 18c-4-5 4-8 0-14" fill="none" stroke="var(--muted)" strokeWidth="2.2" strokeLinecap="round" />
+                    <path d="M10 18c-4-5 4-8 0-14" fill="none" stroke="var(--muted)" strokeWidth="2.2" strokeLinecap="round" />
+                    <path d="M20 18c-4-5 4-8 0-14" fill="none" stroke="var(--muted)" strokeWidth="2.2" strokeLinecap="round" />
+                  </g>
                   <path
                     d="M8 96 h104 l-2 6 h-100z"
                     fill="#B9BEC3"
@@ -164,7 +200,7 @@ export function KravemapFullLanding() {
                   </b>
                   <span>brewed · Join Beta now</span>
                   <div className="mt-2 h-2 w-44 max-w-full overflow-hidden rounded-full bg-line">
-                    <div className="h-full w-[70%] rounded-full bg-gradient-to-r from-[#7A4A1E] to-[var(--turmeric)]" />
+                    <div className="km-fill h-full rounded-full bg-gradient-to-r from-[#7A4A1E] to-[var(--turmeric)]" />
                   </div>
                 </div>
               </div>
@@ -191,7 +227,7 @@ export function KravemapFullLanding() {
               </div>
             </div>
 
-            {/* Hero Stage */}
+            {/* Hero Stage with Floating Animations */}
             <div className="lg:col-span-6">
               <div className="relative mx-auto aspect-square w-full max-w-[480px]">
                 <div className="absolute inset-[6%_4%_0_4%] overflow-hidden rounded-full bg-block border border-line shadow-[var(--shadow)]">
@@ -203,11 +239,12 @@ export function KravemapFullLanding() {
                     aria-hidden="true"
                   >
                     <path
+                      className="km-route-dash"
                       d="M10 72 C 25 60, 30 30, 50 34 S 80 20, 92 30"
                       fill="none"
                       stroke="var(--pin)"
                       strokeWidth="1.4"
-                      strokeDasharray="1 2.4"
+                      strokeDasharray="2 3"
                       strokeLinecap="round"
                     />
                   </svg>
@@ -220,7 +257,7 @@ export function KravemapFullLanding() {
                   className="absolute right-[-2%] bottom-0 w-[72%] max-w-full drop-shadow-[0_18px_24px_rgba(30,10,40,0.25)]"
                 />
 
-                <div className="absolute left-0 top-[10%] -rotate-8 w-[clamp(104px,26%,138px)] rounded-md bg-card p-1.5 pb-6 shadow-[var(--shadow)] border border-line">
+                <div className="km-bob absolute left-0 top-[10%] -rotate-8 w-[clamp(104px,26%,138px)] rounded-md bg-card p-1.5 pb-6 shadow-[var(--shadow)] border border-line">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/images/sticker-parotta.webp"
@@ -232,7 +269,7 @@ export function KravemapFullLanding() {
                   </span>
                 </div>
 
-                <div className="absolute left-[12%] bottom-[12%] rotate-6 w-[clamp(104px,26%,138px)] rounded-md bg-card p-1.5 pb-6 shadow-[var(--shadow)] border border-line">
+                <div className="km-bob-delay absolute left-[12%] bottom-[12%] rotate-6 w-[clamp(104px,26%,138px)] rounded-md bg-card p-1.5 pb-6 shadow-[var(--shadow)] border border-line">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/images/sticker-coffee.webp"
@@ -245,7 +282,7 @@ export function KravemapFullLanding() {
                 </div>
 
                 <div
-                  className="absolute left-[40%] top-[2%] grid h-10 w-8 place-items-center drop-shadow"
+                  className="km-bob absolute left-[40%] top-[2%] grid h-10 w-8 place-items-center drop-shadow"
                   aria-hidden="true"
                 >
                   <svg viewBox="0 0 34 42" className="h-full w-full fill-pin">
@@ -254,14 +291,16 @@ export function KravemapFullLanding() {
                   </svg>
                 </div>
 
-                <div className="absolute right-[4%] top-[6%] flex items-center gap-2 rounded-full bg-[#141016] px-3 py-2 text-white shadow-[var(--shadow)]">
+                <div className="km-bob-delay absolute right-[4%] top-[6%] flex items-center gap-2 rounded-full bg-[#141016] px-3 py-2 text-white shadow-[var(--shadow)]">
                   <Mic className="h-3.5 w-3.5 text-turmeric" />
                   <div className="flex h-4 items-center gap-0.5">
-                    <span className="w-0.5 h-2 rounded bg-white" />
-                    <span className="w-0.5 h-4 rounded bg-white" />
-                    <span className="w-0.5 h-2.5 rounded bg-white" />
-                    <span className="w-0.5 h-3.5 rounded bg-white" />
-                    <span className="w-0.5 h-1.5 rounded bg-white" />
+                    {["-.1s", "-.5s", "-.3s", "-.7s", "-.2s", "-.6s"].map((d, idx) => (
+                      <span
+                        key={idx}
+                        style={{ animationDelay: d }}
+                        className="km-wave-bar w-0.5 rounded bg-white"
+                      />
+                    ))}
                   </div>
                   <span className="font-mono text-[11px]">I Insist</span>
                 </div>
@@ -325,22 +364,21 @@ export function KravemapFullLanding() {
                 key={i}
                 style={{ left: `${pt.x}%`, top: `${pt.y}%` }}
                 className={cn(
-                  "absolute -translate-x-1/2 -translate-y-full transition-opacity duration-300",
-                  pinMode === "dishes" ? "opacity-25" : "opacity-90"
+                  "absolute -translate-x-1/2 -translate-y-full transition-all duration-500",
+                  pinMode === "dishes" ? "opacity-20 scale-90" : "opacity-90 scale-100"
                 )}
               >
                 <MapPin className="h-6 w-6 text-ghost fill-ghost/30" />
               </span>
             ))}
 
-            {/* Highlighted Dish Pin */}
             <div
               className={cn(
-                "absolute left-1/2 top-[44%] -translate-x-1/2 -translate-y-1/2 transition-all duration-300",
+                "absolute left-1/2 top-[44%] -translate-x-1/2 -translate-y-1/2 transition-all duration-500",
                 pinMode === "dishes" ? "scale-110 opacity-100" : "scale-75 opacity-30"
               )}
             >
-              <div className="flex flex-col items-center">
+              <div className="flex flex-col items-center km-bob">
                 <span className="mb-1 rounded-full bg-grape px-3 py-1 font-mono text-xs font-bold text-paper shadow-md whitespace-nowrap">
                   Mutton Kari Dosa · I Insist
                 </span>
@@ -357,71 +395,139 @@ export function KravemapFullLanding() {
       {/* 3. HOW IT WORKS */}
       <section className="border-t border-line bg-card/60 py-16 sm:py-24">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-10">
-          <div className="space-y-3">
-            <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
-              How it works
-            </p>
-            <h2 className="km-display text-5xl sm:text-7xl text-grape">
-              Search. Discover. Shout out.
-            </h2>
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div className="space-y-3">
+              <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
+                How it works
+              </p>
+              <h2 className="km-display text-5xl sm:text-7xl text-grape">
+                Search. Discover. Shout out.
+              </h2>
+            </div>
+
+            <div className="flex items-center gap-2 rounded-full border border-line bg-card px-4 py-2.5 shadow-xs">
+              <Search className="h-4 w-4 text-pin" />
+              <span className="font-mono text-sm text-ink min-w-[140px]">
+                {SEARCH_SAMPLES[searchIdx]}
+              </span>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { title: "Hidden gem", desc: "The street cart or tea shop no app lists." },
-              { title: "Yummy", desc: "Comfort classics worth crossing town for." },
-              { title: "I insist", desc: "Non-negotiable must-order at this spot." },
-              { title: "Hyped", desc: "Trending dish everyone is talking about." },
-            ].map((tag) => (
-              <div
-                key={tag.title}
-                className="rounded-2xl border border-line bg-card p-5 space-y-2 shadow-[var(--shadow-sm)]"
-              >
-                <span className="inline-block rounded-full bg-pin-soft px-3 py-1 font-mono text-xs font-semibold text-grape">
-                  {tag.title}
-                </span>
-                <p className="text-sm text-muted">{tag.desc}</p>
-              </div>
-            ))}
+            {VIBE_TAGS.map((tag) => {
+              const selected = activeTag === tag.id;
+              return (
+                <button
+                  key={tag.id}
+                  type="button"
+                  onClick={() => setActiveTag(tag.id)}
+                  className={cn(
+                    "text-left rounded-2xl border p-5 space-y-2 transition-all cursor-pointer",
+                    selected
+                      ? "border-pin bg-pin-soft/50 shadow-[var(--shadow-sm)] -translate-y-0.5"
+                      : "border-line bg-card hover:border-pin/50"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "inline-block rounded-full px-3 py-1 font-mono text-xs font-semibold",
+                      selected
+                        ? "bg-grape text-paper"
+                        : "bg-pin-soft text-grape"
+                    )}
+                  >
+                    {tag.label}
+                  </span>
+                  <p className="text-sm text-muted">{tag.desc}</p>
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* 4. FOOD TRAILS */}
       <section className="border-t border-line py-16 sm:py-24">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-8">
-          <div className="space-y-3">
-            <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
-              Food trails
-            </p>
-            <h2 className="km-display text-5xl sm:text-7xl text-grape">
-              One street. Four must-tries.
-            </h2>
+        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-2">
+          <div className="space-y-6">
+            <div className="space-y-3">
+              <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
+                Food trails
+              </p>
+              <h2 className="km-display text-5xl sm:text-7xl text-grape">
+                One street. Four must-tries.
+              </h2>
+            </div>
+
+            <div className="space-y-2.5">
+              {TRAIL_STOPS.map((stop, idx) => (
+                <button
+                  key={stop.num}
+                  type="button"
+                  onClick={() => setActiveStop(idx)}
+                  className={cn(
+                    "flex w-full items-center justify-between rounded-2xl border p-3.5 text-left transition-all cursor-pointer",
+                    activeStop === idx
+                      ? "border-pin bg-pin-soft/50"
+                      : "border-line bg-card hover:border-pin/40"
+                  )}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-grape font-mono text-xs font-bold text-paper">
+                      {stop.num}
+                    </span>
+                    <div>
+                      <p className="text-sm font-bold text-ink">{stop.dish}</p>
+                      <p className="text-xs text-muted">{stop.spot}</p>
+                    </div>
+                  </div>
+                  <span className="font-mono text-xs text-muted">{stop.time}</span>
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {TRAIL_STOPS.map((stop) => (
-              <div
+          {/* Animated Trail Map Card */}
+          <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-line bg-block km-map-grid shadow-[var(--shadow-sm)]">
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              className="absolute inset-0 h-full w-full"
+              aria-hidden="true"
+            >
+              <path
+                className="km-route-dash"
+                d="M18 72 L 40 46 L 66 58 L 84 28"
+                fill="none"
+                stroke="var(--pin)"
+                strokeWidth="1.8"
+                strokeDasharray="3 3"
+                strokeLinecap="round"
+              />
+            </svg>
+            {TRAIL_STOPS.map((stop, idx) => (
+              <button
                 key={stop.num}
-                className="rounded-2xl border border-line bg-card p-5 space-y-2"
+                type="button"
+                onClick={() => setActiveStop(idx)}
+                style={{ left: `${stop.x}%`, top: `${stop.y}%` }}
+                className={cn(
+                  "absolute -translate-x-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full font-mono text-xs font-bold shadow-md transition-transform cursor-pointer",
+                  activeStop === idx
+                    ? "scale-125 bg-turmeric text-[#18181B] ring-4 ring-pin/30"
+                    : "bg-grape text-paper"
+                )}
               >
-                <div className="flex items-center justify-between">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-grape font-mono text-xs font-bold text-paper">
-                    {stop.num}
-                  </span>
-                  <span className="font-mono text-xs text-muted">{stop.time}</span>
-                </div>
-                <h3 className="text-base font-bold text-ink">{stop.dish}</h3>
-                <p className="text-xs text-muted">{stop.spot}</p>
-              </div>
+                {stop.num}
+              </button>
             ))}
           </div>
         </div>
       </section>
 
       {/* 5. VOICE-NOTE REVIEWS */}
-      <section className="border-t border-line bg-card/60 py-16 sm:py-24">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-8">
+      <section className="border-t border-line bg-card/60 py-16 sm:py-24 km-map-grid">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-2">
           <div className="space-y-3">
             <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
               Voice-note reviews
@@ -429,25 +535,65 @@ export function KravemapFullLanding() {
             <h2 className="km-display text-5xl sm:text-7xl text-grape">
               Say it in your language.
             </h2>
+            <p className="text-base text-muted">Hear it in theirs.</p>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {VOICE_NOTES.map((v) => (
-              <div
-                key={v.user}
-                className="rounded-2xl border border-line bg-card p-5 space-y-3"
+          <div className="rounded-3xl border border-line bg-[#141016] p-6 text-white shadow-[var(--shadow)] space-y-6">
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => setVoicePlaying((p) => !p)}
+                aria-label={voicePlaying ? "Pause voice note" : "Play voice note"}
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white text-[#141016] hover:scale-105 transition-transform cursor-pointer"
               >
-                <div className="flex items-center justify-between font-mono text-xs text-muted">
-                  <span>{v.lang}</span>
-                  <span>{v.duration}</span>
-                </div>
-                <p className="text-sm font-medium text-ink">{v.quote}</p>
-                <div className="flex items-center gap-2 rounded-full bg-[#141016] px-3 py-2 text-white">
-                  <Mic className="h-3.5 w-3.5 text-turmeric" />
-                  <span className="font-mono text-[11px]">{v.user}</span>
-                </div>
+                {voicePlaying ? (
+                  <Pause className="h-6 w-6 fill-current" />
+                ) : (
+                  <Play className="h-6 w-6 fill-current ml-0.5" />
+                )}
+              </button>
+
+              <div className="flex h-12 flex-1 items-center justify-between gap-1">
+                {Array.from({ length: 24 }).map((_, idx) => (
+                  <span
+                    key={idx}
+                    style={{
+                      animationDelay: `${((idx * 7) % 10) * -0.12}s`,
+                      height: voicePlaying ? undefined : `${25 + ((idx * 19) % 60)}%`,
+                    }}
+                    className={cn(
+                      "w-1 rounded-full bg-white/90",
+                      voicePlaying && "km-wave-bar"
+                    )}
+                  />
+                ))}
               </div>
-            ))}
+            </div>
+
+            <p className="text-lg sm:text-xl font-bold leading-snug text-white">
+              {currentVoice.quote}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {VOICE_SAMPLES.map((sample, idx) => (
+                <button
+                  key={sample.lang}
+                  type="button"
+                  onClick={() => {
+                    setVoiceIdx(idx);
+                    setVoicePlaying(true);
+                  }}
+                  className={cn(
+                    "rounded-full border px-3 py-1 font-mono text-xs transition-colors cursor-pointer",
+                    voiceIdx === idx
+                      ? "border-white bg-white text-[#141016] font-bold"
+                      : "border-white/25 text-white/80 hover:border-white/60"
+                  )}
+                >
+                  {sample.lang}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </section>
@@ -455,6 +601,26 @@ export function KravemapFullLanding() {
       {/* 6. HIDDEN GEMS */}
       <section className="border-t border-line py-16 sm:py-24">
         <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-2">
+          <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-3xl border border-line bg-block km-map-grid shadow-[var(--shadow-sm)]">
+            <div className="flex flex-col items-center km-bob">
+              <svg viewBox="0 0 34 42" className="h-12 w-10 fill-pin drop-shadow-md">
+                <path d="M17 41C17 41 2 25.6 2 16A15 15 0 0 1 32 16C32 25.6 17 41 17 41Z" />
+                <circle cx="17" cy="16" r="6" fill="#fff" />
+              </svg>
+              <div className="mt-2 rounded-2xl border border-line bg-card px-4 py-3 text-center shadow-[var(--shadow)]">
+                <span className="inline-block rounded-full bg-turmeric px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#18181B]">
+                  Hidden Gem
+                </span>
+                <p className="mt-1 text-sm font-bold text-ink">
+                  Race Course Night Parotta Cart
+                </p>
+                <p className="font-mono text-[11px] text-muted">
+                  Pinned via Google Maps link
+                </p>
+              </div>
+            </div>
+          </div>
+
           <div className="space-y-3">
             <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
               Hidden gems
@@ -465,18 +631,6 @@ export function KravemapFullLanding() {
             <p className="max-w-md text-base text-muted">
               Zero restaurant dashboards, zero paid placements. Every spot is
               pinned by real people who ate there.
-            </p>
-          </div>
-          <div className="rounded-3xl border border-line bg-card p-6 shadow-[var(--shadow-sm)] space-y-3">
-            <span className="inline-block rounded-full bg-turmeric px-3 py-1 font-mono text-xs font-bold text-[#18181B]">
-              Hidden Gem
-            </span>
-            <h3 className="text-xl font-bold text-ink">
-              Egg Kothu Parotta · Race Course Night Cart
-            </h3>
-            <p className="text-sm text-muted">
-              &ldquo;Share a Google Maps pin directly when posting — no business
-              account required.&rdquo;
             </p>
           </div>
         </div>
