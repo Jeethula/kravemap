@@ -42,9 +42,18 @@ export async function PUT(
     );
   }
 
-  const targetDir = path.join(process.cwd(), "public", "uploads", "local");
-  await fs.mkdir(targetDir, { recursive: true });
-  await fs.writeFile(path.join(targetDir, decodedKey), buffer);
-
-  return NextResponse.json({ ok: true });
+  try {
+    const targetDir = path.join(process.cwd(), "public", "uploads", "local");
+    await fs.mkdir(targetDir, { recursive: true });
+    await fs.writeFile(path.join(targetDir, decodedKey), buffer);
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json(
+      {
+        error:
+          "Local disk uploads are not supported in serverless production. Configure R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME, and R2_PUBLIC_URL.",
+      },
+      { status: 503 }
+    );
+  }
 }
