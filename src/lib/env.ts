@@ -44,8 +44,7 @@ export const serverEnv = {
 export const isR2Configured = Boolean(
   serverEnv.R2_ACCOUNT_ID &&
     serverEnv.R2_ACCESS_KEY_ID &&
-    serverEnv.R2_SECRET_ACCESS_KEY &&
-    serverEnv.R2_PUBLIC_URL
+    serverEnv.R2_SECRET_ACCESS_KEY
 );
 
 export const RANKING_WEIGHTS = {

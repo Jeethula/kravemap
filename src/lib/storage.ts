@@ -159,7 +159,9 @@ export async function createPresignedUpload(params: {
       ContentLength: params.sizeBytes,
     });
     const uploadUrl = await getSignedUrl(r2, command, { expiresIn: 300 });
-    const publicUrl = `${serverEnv.R2_PUBLIC_URL!.replace(/\/$/, "")}/${objectKey}`;
+    const publicUrl = serverEnv.R2_PUBLIC_URL
+      ? `${serverEnv.R2_PUBLIC_URL.replace(/\/$/, "")}/${objectKey}`
+      : `/api/media/${objectKey}`;
     return {
       mode: "r2" as const,
       objectKey,
