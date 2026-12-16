@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import QRCode from "qrcode";
 import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
+import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
 import { prisma } from "@/lib/prisma";
-import { serverEnv } from "@/lib/env";
+import { isR2Configured, serverEnv } from "@/lib/env";
 import { formatINR } from "@/lib/utils";
 
 const FORMATS = {
@@ -62,7 +63,53 @@ export async function GET(
     color: { dark: "#1E1724", light: "#FFFFFF" },
   });
 
-  const coverUrl = post.media[0]?.thumbnailUrl || post.media[0]?.url || "";
+  const rawCoverUrl = post.media[0]?.thumbnailUrl || post.media[0]?.url || "";
+  let coverUrl = "";
+  if (rawCoverUrl) {
+    try {
+      let bytes: Uint8Array | null = null;
+      let mime = "";
+      if (rawCoverUrl.startsWith("/api/media/") && isR2Configured) {
+        const objectKey = rawCoverUrl.replace(/^\/api\/media\//, "");
+        const r2 = new S3Client({
+          region: "auto",
+          endpoint: `https://${serverEnv.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+          credentials: {
+            accessKeyId: serverEnv.R2_ACCESS_KEY_ID!,
+            secretAccessKey: serverEnv.R2_SECRET_ACCESS_KEY!,
+          },
+        });
+        const obj = await r2.send(
+          new GetObjectCommand({ Bucket: serverEnv.R2_BUCKET_NAME, Key: objectKey })
+        );
+        if (obj.Body) {
+          bytes = await obj.Body.transformToByteArray();
+          mime = obj.ContentType || "";
+        }
+      } else if (/^https?:\/\//i.test(rawCoverUrl)) {
+        const res = await fetch(rawCoverUrl, { signal: AbortSignal.timeout(4000) });
+        if (res.ok) {
+          mime = res.headers.get("content-type") || "";
+          bytes = new Uint8Array(await res.arrayBuffer());
+        }
+      }
+      // Satori supports PNG, JPEG, GIF (not WebP)
+      if (
+        bytes &&
+        (mime.includes("jpeg") ||
+          mime.includes("jpg") ||
+          mime.includes("png") ||
+          mime.includes("gif") ||
+          (bytes[0] === 0xff && bytes[1] === 0xd8) ||
+          (bytes[0] === 0x89 && bytes[1] === 0x50))
+      ) {
+        const safeMime = mime.includes("png") ? "image/png" : "image/jpeg";
+        coverUrl = `data:${safeMime};base64,${Buffer.from(bytes).toString("base64")}`;
+      }
+    } catch {
+      coverUrl = "";
+    }
+  }
   const contributor =
     post.author.profile?.username
       ? `@${post.author.profile.username}`

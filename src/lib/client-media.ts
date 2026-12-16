@@ -30,7 +30,7 @@ export async function stripExifAndCompressImage(
   ctx.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
 
-  const targetType = file.type === "image/png" ? "image/png" : "image/webp";
+  const targetType = file.type === "image/png" ? "image/png" : "image/jpeg";
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, targetType, quality)
   );
@@ -39,7 +39,7 @@ export async function stripExifAndCompressImage(
     return { file, width, height };
   }
 
-  const ext = targetType === "image/png" ? "png" : "webp";
+  const ext = targetType === "image/png" ? "png" : "jpg";
   const cleanName = file.name.replace(/\.[^.]+$/, "") + `.${ext}`;
   return {
     file: new File([blob], cleanName, { type: targetType }),
