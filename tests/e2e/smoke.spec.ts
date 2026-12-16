@@ -5,8 +5,9 @@ test.describe("KraveMap public routes & responsive layout", () => {
     page,
   }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: /KRAVEMAP/i })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Browse Nearby Dishes/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Kravemap/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Join Beta with Google/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Share a KraveCard/i })).toBeVisible();
   });
 
   test("login and legal routes render cleanly", async ({ page }) => {
