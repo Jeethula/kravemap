@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Flame, MessageCircle, Grid3X3, Trophy, HeartHandshake } from "lucide-react";
+import { Flame, MessageCircle, Grid3X3, Trophy, HeartHandshake, Bookmark } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
 import { PostCard, type FeedPostItem } from "@/components/feed/PostCard";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -190,6 +190,13 @@ export function ProfileSocialView({
             </button>
           );
         })}
+        <Link
+          href="/saved"
+          className="md:hidden inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-grape bg-pin-soft"
+        >
+          <Bookmark className="h-3.5 w-3.5" />
+          KraveList
+        </Link>
       </div>
 
       {/* Tab Panels */}

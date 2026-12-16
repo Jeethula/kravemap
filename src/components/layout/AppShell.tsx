@@ -51,8 +51,8 @@ export function AppShell({
   const mobileNav = [
     { href: "/home", label: "Home", icon: Home },
     { href: "/explore", label: "Explore", icon: Compass },
+    { href: "/create", label: "Post", icon: Plus, isCenterCreate: true },
     { href: "/map", label: "Map", icon: MapIcon },
-    { href: "/saved", label: "KraveList", icon: Bookmark },
     { href: profileHref, label: "Profile", icon: User },
   ];
 
@@ -166,19 +166,19 @@ export function AppShell({
         )}
       </div>
 
-      {/* Bottom-Right Floating "Post a Dish" Button (Large Circle on Mobile, Pill on Desktop) */}
+      {/* Desktop-only Bottom-Right Floating "Post a Dish" Button */}
       {pathname !== "/create" && (
         <Link
           href="/create"
           aria-label="Post a Dish"
-          className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-40 inline-flex h-14 w-14 md:h-auto md:w-auto items-center justify-center gap-2 rounded-full bg-grape md:px-4 md:py-3 text-sm font-bold text-paper shadow-[var(--shadow)] transition-transform hover:scale-105 active:scale-95"
+          className="hidden md:inline-flex fixed bottom-6 right-6 z-40 items-center justify-center gap-2 rounded-full bg-grape px-4 py-3 text-sm font-bold text-paper shadow-[var(--shadow)] transition-transform hover:scale-105 active:scale-95"
         >
-          <Plus className="h-7 w-7 md:h-5 md:w-5" />
-          <span className="hidden md:inline">Post a Dish</span>
+          <Plus className="h-5 w-5" />
+          <span>Post a Dish</span>
         </Link>
       )}
 
-      {/* Mobile Bottom Navigation */}
+      {/* Mobile Bottom Navigation: Home | Explore | (+) | Map | Profile */}
       <nav
         aria-label="Mobile Navigation"
         className="fixed bottom-0 inset-x-0 z-30 flex items-center justify-around border-t border-line bg-card/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur md:hidden"
@@ -188,6 +188,18 @@ export function AppShell({
           const active =
             pathname === item.href ||
             (item.href !== "/home" && pathname?.startsWith(item.href));
+          if (item.isCenterCreate) {
+            return (
+              <Link
+                key={item.label}
+                href={item.href}
+                aria-label="Post a Dish"
+                className="-mt-5 flex h-14 w-14 items-center justify-center rounded-full bg-grape text-paper shadow-[var(--shadow)] ring-4 ring-paper transition-transform active:scale-95"
+              >
+                <Icon className="h-7 w-7" />
+              </Link>
+            );
+          }
           return (
             <Link
               key={item.label}
